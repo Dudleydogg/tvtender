@@ -24,6 +24,7 @@ import { timeAgo } from "@/lib/status";
 import { SubmitButton } from "@/components/SubmitButton";
 import { showChannel } from "./actions";
 import { HideableRow, HideChannelItem } from "./HideableRow";
+import { cleanChannelName } from "@/lib/channel-name";
 
 /** "25 min left", "1 h 10 min left". */
 function minutesLeft(stop: Date, now: Date) {
@@ -257,7 +258,7 @@ export default async function GuideMatchPage({
                     <div className="channel-cell">
                       <ChannelLogo src={logos.get(c.id) ?? null} />
                       <span>
-                        <span className="cell-name">{c.name}</span>
+                        <span className="cell-name">{cleanChannelName(c.name)}</span>
                         <span className="sub">{c.category?.name}</span>
                       </span>
                     </div>
@@ -284,7 +285,7 @@ export default async function GuideMatchPage({
                       <div className="channel-cell">
                         <ChannelLogo src={logos.get(c.id) ?? null} />
                         <span>
-                          <span className="cell-name">{c.name}</span>
+                          <span className="cell-name">{cleanChannelName(c.displayName ?? c.name)}</span>
                           <span className="sub">{c.category?.name}</span>
                           {(() => {
                             const w = watched(c);
@@ -336,7 +337,7 @@ export default async function GuideMatchPage({
                       ) : c.epgMatchHow === "named" ? (
                         <>
                           <Status tone="info" label="Name as guide" title="No feed has this channel: TVs show its name in the guide. Pick a real guide with Set guide." />
-                          <span className="on-now">Shows: <strong>{namedTitle(c.name)}</strong></span>
+                          <span className="on-now">Shows: <strong>{namedTitle(cleanChannelName(c.name))}</strong></span>
                         </>
                       ) : (
                         <Status tone="warning" label="No guide" />

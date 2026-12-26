@@ -11,6 +11,7 @@ import { channelCountry } from "./match";
 import { feedsForSource } from "./refresh";
 import { LIVE, PREMIERE, PREVIOUSLY_SHOWN } from "./xmltv";
 import { tidyProgramme } from "./tidy";
+import { cleanChannelName } from "../channel-name";
 
 /**
  * The guide id players get for a channel. Matched id first, then a built event or name guide;
@@ -36,7 +37,7 @@ const BUILT = ["event", "named"];
 
 /** A channel's built guide (event or name) and its id; see events.ts and named.ts. */
 function builtGuide(c: BuiltGuideChannel, now: Date, fix: Awaited<ReturnType<typeof eventGuideFix>> | undefined): { id: string; rows: GuideEntry[] } {
-  if (c.epgMatchHow === "named") return { id: namedGuideId(c.hubId), rows: namedGuide(c.name, is247(c.name, c.category?.name ?? null), now) };
+  if (c.epgMatchHow === "named") return { id: namedGuideId(c.hubId), rows: namedGuide(cleanChannelName(c.name), is247(c.name, c.category?.name ?? null), now) };
   return { id: eventGuideId(c.hubId), rows: eventGuide(c.name, countryOf(c), now, fix) };
 }
 
@@ -50,8 +51,8 @@ export function playerChannelName(
   now = new Date(),
 ) {
   if (c.displayName) return c.displayName;
-  if (c.epgMatch || c.epgMatchHow !== "event") return c.name;
-  return parseEvent(c.name, countryOf(c), now)?.title ?? c.name;
+  if (c.epgMatch || c.epgMatchHow !== "event") return cleanChannelName(c.name);
+  return cleanChannelName(parseEvent(c.name, countryOf(c), now)?.title ?? c.name);
 }
 
 const esc = (s: string) =>
@@ -102,7 +103,7 @@ export async function xmltvResponse(
   const byId = new Map<string, { feedId: string; name: string; logo: string | null }>();
   for (const c of channels) {
     if (!c.epgMatch || !c.epgMatchFeedId || byId.has(c.epgMatch)) continue;
-    byId.set(c.epgMatch, { feedId: c.epgMatchFeedId, name: c.displayName ?? c.name, logo: playerLogo(c, preferFreeLogos) });
+    byId.set(c.epgMatch, { feedId: c.epgMatchFeedId, name: c.displayName ?? cleanChannelName(c.name), logo: playerLogo(c, preferFreeLogos) });
   }
   const byFeed = new Map<string, string[]>();
   for (const [id, v] of byId) {

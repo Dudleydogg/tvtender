@@ -2436,7 +2436,11 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     const inputs = row.locator("input[readonly]");
     const spare = { username: await inputs.nth(1).inputValue(), password: await inputs.nth(2).inputValue() };
     const spareBefore = await streamsOf(spare);
-    expect(idOf(spareBefore, "US: CNN HD") === 700 && idOf(spareBefore, "Weather") === 100, `Spare ids: ${JSON.stringify(spareBefore.map((s) => [s.name, s.stream_id]))}`);
+    expect(idOf(spareBefore, "CNN HD") === 700 && idOf(spareBefore, "Weather") === 100, `Spare ids: ${JSON.stringify(spareBefore.map((s) => [s.name, s.stream_id]))}`);
+    const spareM3u = await (await admin.request.get(`${B}/get.php?username=${spare.username}&password=${spare.password}&type=m3u_plus`)).text();
+    expect(spareM3u.includes('tvg-name="CNN HD"') && !spareM3u.includes('tvg-name="US: CNN HD"'), "M3U kept a provider prefix");
+    const spareGuide = await (await admin.request.get(`${B}/xmltv.php?username=${spare.username}&password=${spare.password}`)).text();
+    expect(spareGuide.includes('<display-name>CNN HD</display-name>'), "XMLTV kept a provider prefix");
 
     // Living room (on Alice: CNN is 100, FOX Sports 1 is 104) moves to Carol.
     const before = await streamsOf(living);
@@ -2451,8 +2455,8 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await shot("05e-favorites-kept");
     const after = await streamsOf(living);
     const ids = Object.fromEntries(after.map((s) => [s.name, s.stream_id]));
-    expect(ids["US: CNN HD"] === 100 && ids["US: FOX Sports 1 HD"] === 104 && ids["US: NHL Network HD"] === 105, `kept ids: ${JSON.stringify(ids)}`);
-    expect(ids["US: ESPN HD"] !== 103 && ids["US: ESPN FHD"] !== 103, "ESPN had two candidates and still got an old id");
+    expect(ids["CNN HD"] === 100 && ids["FOX Sports 1 HD"] === 104 && ids["NHL Network HD"] === 105, `kept ids: ${JSON.stringify(ids)}`);
+    expect(ids["ESPN HD"] !== 103 && ids["ESPN FHD"] !== 103, "ESPN had two candidates and still got an old id");
     expect(ids["Weather"] !== 100 && unique(after), `Weather clashes or ids repeat: ${JSON.stringify(ids)}`);
     // Playing the old id opens Carol's CNN (provider id 700); the guide asks with the same id.
     const play = await admin.request.get(`${B}/live/${living.username}/${living.password}/100.ts`, { maxRedirects: 0 });

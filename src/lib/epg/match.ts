@@ -151,7 +151,7 @@ function withoutInitials(ws: string[]): string[] | null {
 }
 
 /** Group headers some providers list as channels: "===== USA NHL =====", "##### UK #####", "*** SPORTS ***". */
-const HEADER = /^\s*(?:[=#*~_]{3,}|-{4,})|(?:[=#*~_]{3,}|-{4,})\s*$/;
+const HEADER = /^\s*(?:[=#*~_✦●]{3,}|-{4,})|(?:[=#*~_✦●]{3,}|-{4,})\s*$/u;
 
 const CALLSIGN = /^([KW][A-Z]{2,3})(?:-[A-Z0-9]+)?$/;
 
@@ -203,7 +203,7 @@ export class GuideIndex {
         this.byId.set(c.xmltvId.toLowerCase(), { ...t, nameKey: keyOf(nameWords(c.name)) });
 
       const parsed = parseFeedId(c.xmltvId);
-      const country = parsed.country ?? normCountry(feedCountry.get(c.feedId) ?? null);
+      const country = parsed.country ?? normCountry(splitPrefix(c.name).prefix) ?? normCountry(feedCountry.get(c.feedId) ?? null);
       for (const ws of [nameWords(c.name), parsed.words, withoutInitials(parsed.words)]) {
         if (!ws || !ws.length || isGeneric(ws)) continue;
         const key = keyOf(ws);
@@ -449,5 +449,6 @@ export function suggest(
 export function poolEntry(f: FeedChannel, feedCountry: string | null) {
   const parsed = parseFeedId(f.xmltvId);
   const ws = new Set([...nameWords(f.name), ...parsed.words].filter((w) => !DROP.has(w)));
-  return { ...f, words: ws, country: parsed.country ?? normCountry(feedCountry) };
+  // Some provider guides label the country only in the display name, not the XMLTV id.
+  return { ...f, words: ws, country: parsed.country ?? normCountry(splitPrefix(f.name).prefix) ?? normCountry(feedCountry) };
 }
